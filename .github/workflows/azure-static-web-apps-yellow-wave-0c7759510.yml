@@ -15,12 +15,21 @@ jobs:
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     permissions:
+       id-token: write
        contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
           lfs: false
+      # github-script exposes @actions/core as `core`, so no npm install is needed
+      # (installing into the repo root creates a package.json that breaks Oryx).
+      - name: Get Id Token
+        uses: actions/github-script@v7
+        id: idtoken
+        with:
+           script: return await core.getIDToken()
+           result-encoding: string
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
@@ -33,6 +42,7 @@ jobs:
           api_location: "" # Api source code path - optional
           output_location: "" # Built app content directory - optional
           skip_app_build: true # Plain static HTML, nothing to build
+          github_id_token: ${{ steps.idtoken.outputs.result }} # used for OIDC deployment auth
           ###### End of Repository/Build Configurations ######
 
   close_pull_request_job:
